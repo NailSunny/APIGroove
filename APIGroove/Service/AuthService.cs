@@ -40,7 +40,6 @@ namespace APIGroove.Service
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null || dto.Password != user.Password) return null;
 
-            // Здесь можно вернуть токен JWT, но пока вернём просто строку
             return $"LoggedIn_{user.Id_user}";
         }
 
@@ -52,7 +51,6 @@ namespace APIGroove.Service
             var code = new Random().Next(100000, 999999).ToString();
             _resetCodes[phoneNumber] = code;
 
-            // Заглушка: в реальности тут был бы вызов SMS-сервиса
             Console.WriteLine($"Code sent to {phoneNumber}: {code}");
 
             return true;

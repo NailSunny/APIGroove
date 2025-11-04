@@ -6,6 +6,7 @@ namespace APIGroove.DataBaseContext
 {
     public class ApplicationDbContext : DbContext
     {
+        public DbSet<CartItem> CartItems { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Hall> Halls { get; set; }
         public DbSet<TypeClass> TypeClasses { get; set; }
@@ -18,6 +19,8 @@ namespace APIGroove.DataBaseContext
         public DbSet<PersClass> PersClasses { get; set; }
         public DbSet<RegistryList> RegistryLists { get; set; }
         public DbSet<ArendaHall> ArendaHalls { get; set; }
+
+
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options) { }

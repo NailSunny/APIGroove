@@ -31,32 +31,52 @@ namespace APIGroove.Service
 
         public async Task<List<AvailableHourDto>> GetTrainerAvailableHoursAsync(int trainerId, DateTime date)
         {
-            var classes = await _context.GroupClasses
-                .Where(gc => gc.Id_trainer == trainerId && gc.DateTime_start.Date == date.Date)
+            var dateOnly = date.Date;
+
+            // Получаем ВСЕ групповые занятия в этот день (в зале по умолчанию)
+            var groupClasses = await _context.GroupClasses
+                .Where(gc => gc.DateTime_start.Date == dateOnly)
                 .ToListAsync();
 
-            if (!classes.Any())
-                throw new Exception("Тренер в этот день не проводит групповые занятия");
+            // Получаем ВСЕ персональные занятия в этот день
+            var persClasses = await _context.PersClasses
+                .Where(pc => pc.Date_pers_class.Date == dateOnly)
+                .ToListAsync();
 
-            var busyHours = classes
-                .Select(gc => gc.DateTime_start.Hour)
-                .Distinct()
-                .ToHashSet();
+            // Собираем занятые часы
+            var busyHours = new HashSet<int>();
 
-            var result = new List<AvailableHourDto>();
+            foreach (var gc in groupClasses)
+            {
+                var startHour = gc.DateTime_start.Hour;
+                var durationHours = (int)Math.Ceiling(gc.Duration / 60.0);
+                for (int i = 0; i < durationHours; i++)
+                {
+                    busyHours.Add(startHour + i);
+                }
+            }
 
-            for (int hour = 9; hour < 23; hour++)
+            foreach (var pc in persClasses)
+            {
+                var startHour = pc.Date_pers_class.Hour;
+                busyHours.Add(startHour); // персональное занятие — 1 час
+            }
+
+            var availableHours = new List<AvailableHourDto>();
+
+            for (int hour = 9; hour < 23; hour++) // рабочие часы
             {
                 if (!busyHours.Contains(hour))
                 {
-                    result.Add(new AvailableHourDto
+                    availableHours.Add(new AvailableHourDto
                     {
                         Hour = $"{hour}:00"
                     });
                 }
             }
 
-            return result;
+            return availableHours;
         }
+
     }
 }

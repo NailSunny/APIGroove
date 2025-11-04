@@ -31,7 +31,7 @@ namespace APIGroove.Controllers
 
         [HttpPost("upload-photo")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadPhoto([FromForm] IFormFile file)
+        public async Task<IActionResult> UploadPhoto(IFormFile file)
         {
             if (file == null || file.Length == 0)
                 return BadRequest("Файл не выбран");
@@ -49,7 +49,7 @@ namespace APIGroove.Controllers
 
             var baseUrl = $"{Request.Scheme}://{Request.Host}";
             var fileUrl = $"{baseUrl}/uploads/{fileName}";
-            return Ok(new { url = fileUrl });
+            return Ok(fileUrl);
         }
 
     }

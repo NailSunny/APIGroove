@@ -8,5 +8,6 @@
         public int Ostatok { get; set; }
         public DateTime DateActivation { get; set; }
         public DateTime DateEnd { get; set; }
+        public int TotalClasses { get; set; }
     }
 }

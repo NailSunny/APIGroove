@@ -259,6 +259,33 @@ namespace APIGroove.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "CartItems",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<int>(type: "int", nullable: false),
+                    AbonementId = table.Column<int>(type: "int", nullable: false),
+                    Quantity = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CartItems", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_CartItems_Abonements_AbonementId",
+                        column: x => x.AbonementId,
+                        principalTable: "Abonements",
+                        principalColumn: "Id_abonement",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_CartItems_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id_user",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Sostavs",
                 columns: table => new
                 {
@@ -345,6 +372,16 @@ namespace APIGroove.Migrations
                 column: "Id_user");
 
             migrationBuilder.CreateIndex(
+                name: "IX_CartItems_AbonementId",
+                table: "CartItems",
+                column: "AbonementId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CartItems_UserId",
+                table: "CartItems",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_GroupClasses_Id_hall",
                 table: "GroupClasses",
                 column: "Id_hall");
@@ -415,6 +452,9 @@ namespace APIGroove.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ArendaHalls");
+
+            migrationBuilder.DropTable(
+                name: "CartItems");
 
             migrationBuilder.DropTable(
                 name: "PersClasses");

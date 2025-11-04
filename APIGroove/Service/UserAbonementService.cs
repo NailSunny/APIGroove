@@ -47,6 +47,7 @@ namespace APIGroove.Service
                 {
                     IdPurchase = matchingSostav?.Id_purchase ?? 0,
                     AbonementName = active.Abonement.Name_abonement,
+                    TotalClasses = active.Abonement.Kol_classes,
                     Ostatok = active.Ostatok,
                     DateActivation = active.Date_activation,
                     DateEnd = active.Date_activation.AddMonths(1),

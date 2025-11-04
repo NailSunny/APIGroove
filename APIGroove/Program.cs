@@ -5,6 +5,9 @@ using APIGroove.Interfaces;
 using APIGroove.Service;
 using Microsoft.OpenApi.Models;
 using APIGroove;
+using APIGroove.Interfaces.SMS;
+using APIGroove.Service.SMS_service;
+using StackExchange.Redis;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +21,23 @@ builder.Services.AddScoped<IPurchaseService, PurchaseService>();
 builder.Services.AddScoped<IUserAbonementService, UserAbonementService>();
 builder.Services.AddScoped<IVisitLogService, VisitLogService>();
 builder.Services.AddScoped<IAbonementService, AbonementService>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IConfirmPurchaseService, ConfirmPurchaseService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<IRegistryGroupService, RegistryGroupService>();
+builder.Services.AddScoped<IPersonalTrainingService, PersonalTrainingService>();
+builder.Services.AddScoped<IArendaService, ArendaService>();
+builder.Services.AddScoped<IRegistryService, RegistryService>();
+builder.Services.AddScoped<IArendaListService, ArendaListService>();
+builder.Services.AddHttpClient<ISmsService, TextbeltSmsService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IPasswordEmailResetService, PasswordResetEmailService>();
+builder.Services.AddScoped<IBalanceService, BalanceService>();
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(
+    ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")));
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("TestDbString")), ServiceLifetime.Scoped);
 
@@ -55,7 +75,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowAll");
 
-app.UseHttpsRedirection();
+//app.UseHttpsRedirection();
 
 app.UseAuthorization();
 

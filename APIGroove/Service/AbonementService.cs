@@ -20,8 +20,10 @@ namespace APIGroove.Service
             return await _context.Abonements
                 .Select(a => new AbonementDto
                 {
+                    Id = a.Id_abonement,
                     Name = a.Name_abonement,
-                    Price = a.Price
+                    Price = a.Price,
+                    IsPrivate = a.Is_private
                 })
                 .ToListAsync();
         }

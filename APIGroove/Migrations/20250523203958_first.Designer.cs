@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APIGroove.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250518101352_first")]
+    [Migration("20250523203958_first")]
     partial class first
     {
         /// <inheritdoc />
@@ -132,6 +132,32 @@ namespace APIGroove.Migrations
                     b.HasIndex("Id_user");
 
                     b.ToTable("ArendaHalls");
+                });
+
+            modelBuilder.Entity("APIGroove.Model.CartItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AbonementId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AbonementId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CartItems");
                 });
 
             modelBuilder.Entity("APIGroove.Model.GroupClass", b =>
@@ -430,6 +456,25 @@ namespace APIGroove.Migrations
                         .IsRequired();
 
                     b.Navigation("Hall");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("APIGroove.Model.CartItem", b =>
+                {
+                    b.HasOne("APIGroove.Model.Abonement", "Abonement")
+                        .WithMany()
+                        .HasForeignKey("AbonementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("APIGroove.Model.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Abonement");
 
                     b.Navigation("User");
                 });

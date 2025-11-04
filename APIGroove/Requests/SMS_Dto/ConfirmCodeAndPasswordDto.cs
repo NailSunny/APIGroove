@@ -1,0 +1,18 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace APIGroove.Requests.SMS_Dto
+{
+    public class ConfirmCodeAndPasswordDto
+    {
+        [Required]
+        public string Phone { get; set; }
+
+        [Required]
+        public string Code { get; set; }
+
+        [Required]
+        [MinLength(6)]
+        public string NewPassword { get; set; }
+    }
+
+}
