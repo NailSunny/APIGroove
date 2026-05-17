@@ -403,7 +403,18 @@ namespace APIGroove.Migrations
                     b.Property<string>("Photo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TrainerId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id_user");
+
+                    b.HasIndex("TrainerId")
+                        .IsUnique()
+                        .HasFilter("[TrainerId] IS NOT NULL");
 
                     b.ToTable("Users");
                 });
@@ -595,6 +606,15 @@ namespace APIGroove.Migrations
                     b.Navigation("Purchase");
                 });
 
+            modelBuilder.Entity("APIGroove.Model.User", b =>
+                {
+                    b.HasOne("APIGroove.Model.Trainer", "Trainer")
+                        .WithOne("User")
+                        .HasForeignKey("APIGroove.Model.User", "TrainerId");
+
+                    b.Navigation("Trainer");
+                });
+
             modelBuilder.Entity("APIGroove.Model.Abonement", b =>
                 {
                     b.Navigation("ActiveAbonements");
@@ -626,6 +646,8 @@ namespace APIGroove.Migrations
                     b.Navigation("GroupClasses");
 
                     b.Navigation("PersClasses");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("APIGroove.Model.TypeClass", b =>

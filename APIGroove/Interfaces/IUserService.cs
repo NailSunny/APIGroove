@@ -6,5 +6,6 @@ namespace APIGroove.Interfaces
     {
         Task<UserDto?> GetUserByIdAsync(int id);
         Task<bool> UpdateProfileAsync(int id, UpdateProfileDto dto);
+        Task<bool> UpdatePhotoAsync(int id, string photoUrl);
     }
 }

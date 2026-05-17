@@ -53,6 +53,17 @@ namespace APIGroove.Service
             await _context.SaveChangesAsync();
             return true;
         }
+
+        public async Task<bool> UpdatePhotoAsync(int id, string photoUrl)
+        {
+            var user = await _context.Users.FindAsync(id);
+            if (user == null) return false;
+
+            user.Photo = photoUrl;
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 
 }

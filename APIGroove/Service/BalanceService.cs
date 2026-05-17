@@ -15,7 +15,7 @@ namespace APIGroove.Service
 
         public async Task<bool> TopUpBalanceAsync(int userId, int amount)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id_user == userId);
+            var user = await _context.Users.FindAsync(userId);
             if (user == null) return false;
 
             user.Balance += amount;

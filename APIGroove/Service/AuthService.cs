@@ -3,6 +3,10 @@ using APIGroove.Interfaces;
 using APIGroove.Model;
 using APIGroove.Requests;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace APIGroove.Service
 {
@@ -10,15 +14,17 @@ namespace APIGroove.Service
     {
         private readonly ApplicationDbContext _context;
         private static readonly Dictionary<string, string> _resetCodes = new();
-
-        public AuthService(ApplicationDbContext context)
+        private readonly IConfiguration _config;
+        public AuthService(ApplicationDbContext context, IConfiguration config)
         {
             _context = context;
+            _config = config;
         }
 
         public async Task<bool> RegisterAsync(RegisterDto dto)
         {
-            if (_context.Users.Any(u => u.Email == dto.Email)) return false;
+            if (_context.Users.Any(u => u.Email == dto.Email))
+                return false;
 
             var user = new User
             {
@@ -27,11 +33,28 @@ namespace APIGroove.Service
                 Email = dto.Email,
                 Phone = dto.Phone,
                 Password = dto.Password,
-                Balance = 0
+                Balance = 0,
+                Role = dto.Role ?? "Client"
             };
+
+            // 👇 если тренер
+            if (user.Role == "Trainer")
+            {
+                var trainer = new Trainer
+                {
+                    Name_trainer = dto.Name_user,
+                    Familia_trainer = dto.Familia_user
+                };
+
+                _context.Trainers.Add(trainer);
+                await _context.SaveChangesAsync();
+
+                user.TrainerId = trainer.Id_trainer;
+            }
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
+
             return true;
         }
 
@@ -40,7 +63,7 @@ namespace APIGroove.Service
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
             if (user == null || dto.Password != user.Password) return null;
 
-            return $"LoggedIn_{user.Id_user}";
+            return GenerateJwtToken(user);
         }
 
         public async Task<bool> SendResetCodeAsync(string phoneNumber)
@@ -99,7 +122,31 @@ namespace APIGroove.Service
             return await _context.Users.AnyAsync(u => u.Email == email);
         }
 
+        private string GenerateJwtToken(User user)
+        {
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_config["Jwt:Key"])
+            );
 
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var claims = new[]
+            {
+        new Claim(ClaimTypes.NameIdentifier, user.Id_user.ToString()),
+        new Claim(ClaimTypes.Email, user.Email),
+        new Claim(ClaimTypes.Role, user.Role)
+    };
+
+            var token = new JwtSecurityToken(
+                issuer: _config["Jwt:Issuer"],
+                audience: _config["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.Now.AddHours(3),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
     }
 
 }

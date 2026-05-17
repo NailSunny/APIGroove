@@ -14,6 +14,11 @@ namespace APIGroove.Model
         public string? Password { get; set; }
         public int Balance { get; set; }
 
+        public string Role { get; set; } = "Client"; 
+
+        public int? TrainerId { get; set; } 
+        public Trainer? Trainer { get; set; }
+
         public ICollection<Purchase>? Purchases { get; set; }
         public ICollection<ActiveAbonement>? ActiveAbonements { get; set; }
         public ICollection<PersClass>? PersClasses { get; set; }
