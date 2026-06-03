@@ -18,9 +18,6 @@ namespace APIGroove.Controllers
         public async Task<IActionResult> GetAbonements(int userId)
         {
             var abonements = await _service.GetUserAbonementsAsync(userId);
-            if (abonements == null || abonements.Count == 0)
-                return NotFound("Абонементы не найдены");
-
             return Ok(abonements);
         }
     }

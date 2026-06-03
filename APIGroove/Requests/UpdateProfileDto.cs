@@ -6,6 +6,7 @@ namespace APIGroove.Requests
     {
         public string? Name_user { get; set; }
         public string? Familia_user { get; set; }
+        public string? Patronymic { get; set; }
         [Required]
         [EmailAddress(ErrorMessage = "Неверный формат email")]
         [RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", ErrorMessage = "Email должен быть в формате ***@***.com")]

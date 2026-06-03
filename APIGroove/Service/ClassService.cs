@@ -1,5 +1,6 @@
-﻿using APIGroove.DataBaseContext;
+using APIGroove.DataBaseContext;
 using APIGroove.Interfaces;
+using APIGroove.Model;
 using APIGroove.Requests;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +22,7 @@ namespace APIGroove.Service
                 {
                     Id_group_class = gc.Id_group_class,
                     Id_type = gc.Id_type,
-                    Id_trainer = gc.Id_trainer,
+                    Id_trainer = gc.Id_user,
                     DateTime_start = gc.DateTime_start,
                     Duration = gc.Duration,
                     Id_hall = gc.Id_hall
@@ -33,50 +34,46 @@ namespace APIGroove.Service
         {
             var dateOnly = date.Date;
 
-            // Получаем ВСЕ групповые занятия в этот день (в зале по умолчанию)
-            var groupClasses = await _context.GroupClasses
-                .Where(gc => gc.DateTime_start.Date == dateOnly)
+            var openSlots = await _context.PersClasses
+                .Include(pc => pc.Type)
+                .Include(pc => pc.Hall)
+                .Where(pc =>
+                    pc.Id_user_trainer == trainerId &&
+                    pc.Date_pers_class.Date == dateOnly &&
+                    pc.Status == ScheduleStatus.Published &&
+                    pc.Id_user == null)
+                .OrderBy(pc => pc.Date_pers_class)
                 .ToListAsync();
 
-            // Получаем ВСЕ персональные занятия в этот день
-            var persClasses = await _context.PersClasses
-                .Where(pc => pc.Date_pers_class.Date == dateOnly)
+            var hallBooked = await _context.PersClasses
+                .Where(p => p.Date_pers_class.Date == dateOnly && p.Id_user != null)
                 .ToListAsync();
 
-            // Собираем занятые часы
-            var busyHours = new HashSet<int>();
+            openSlots = openSlots
+                .Where(pc => !IsHallBookedByAnotherClient(pc, hallBooked))
+                .ToList();
 
-            foreach (var gc in groupClasses)
-            {
-                var startHour = gc.DateTime_start.Hour;
-                var durationHours = (int)Math.Ceiling(gc.Duration / 60.0);
-                for (int i = 0; i < durationHours; i++)
+            return openSlots
+                .Select(pc => new AvailableHourDto
                 {
-                    busyHours.Add(startHour + i);
-                }
-            }
-
-            foreach (var pc in persClasses)
-            {
-                var startHour = pc.Date_pers_class.Hour;
-                busyHours.Add(startHour); // персональное занятие — 1 час
-            }
-
-            var availableHours = new List<AvailableHourDto>();
-
-            for (int hour = 9; hour < 23; hour++) // рабочие часы
-            {
-                if (!busyHours.Contains(hour))
-                {
-                    availableHours.Add(new AvailableHourDto
-                    {
-                        Hour = $"{hour}:00"
-                    });
-                }
-            }
-
-            return availableHours;
+                    Hour = pc.Date_pers_class.ToString("HH:mm"),
+                    PersClassId = pc.Id_pers_class,
+                    Direction = pc.Type?.Name_type ?? "",
+                    Hall = pc.Hall?.Number_hall?.Trim() ?? ""
+                })
+                .ToList();
         }
 
+        private static bool IsHallBookedByAnotherClient(PersClass slot, List<PersClass> hallBooked)
+        {
+            var start = slot.Date_pers_class;
+            var end = start.AddMinutes(slot.Duration > 0 ? slot.Duration : 60);
+
+            return hallBooked.Any(p =>
+                p.Id_pers_class != slot.Id_pers_class &&
+                p.Id_hall == slot.Id_hall &&
+                p.Date_pers_class < end &&
+                p.Date_pers_class.AddMinutes(p.Duration > 0 ? p.Duration : 60) > start);
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using APIGroove.Model;
+using APIGroove.Model;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIGroove.DataBaseContext
@@ -10,7 +10,6 @@ namespace APIGroove.DataBaseContext
         public DbSet<User> Users { get; set; }
         public DbSet<Hall> Halls { get; set; }
         public DbSet<TypeClass> TypeClasses { get; set; }
-        public DbSet<Trainer> Trainers { get; set; }
         public DbSet<Abonement> Abonements { get; set; }
         public DbSet<Purchase> Purchases { get; set; }
         public DbSet<Sostav> Sostavs { get; set; }
@@ -19,6 +18,9 @@ namespace APIGroove.DataBaseContext
         public DbSet<PersClass> PersClasses { get; set; }
         public DbSet<RegistryList> RegistryLists { get; set; }
         public DbSet<ArendaHall> ArendaHalls { get; set; }
+        public DbSet<TrainerTypeClass> TrainerTypeClasses { get; set; }
+        public DbSet<NewsBanner> NewsBanners { get; set; }
+        public DbSet<OrganizationData> OrganizationData { get; set; }
 
 
 
@@ -28,6 +30,29 @@ namespace APIGroove.DataBaseContext
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.Property(u => u.Role)
+                    .HasMaxLength(32)
+                    .IsRequired();
+
+                entity.Property(u => u.Email).HasMaxLength(256);
+                entity.Property(u => u.Phone).HasMaxLength(32);
+                entity.Property(u => u.Name_user).HasMaxLength(100);
+                entity.Property(u => u.Familia_user).HasMaxLength(100);
+                entity.Property(u => u.Patronymic).HasMaxLength(100);
+                entity.Property(u => u.Photo).HasMaxLength(512);
+                entity.Property(u => u.Information).HasColumnType("nvarchar(max)");
+
+                entity.HasIndex(u => u.Role)
+                    .HasDatabaseName("IX_Users_Role");
+
+                entity.HasIndex(u => u.Email)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Users_Email")
+                    .HasFilter("[Email] IS NOT NULL");
+            });
 
             modelBuilder.Entity<Abonement>()
                 .HasOne(a => a.Type)
@@ -60,15 +85,22 @@ namespace APIGroove.DataBaseContext
                 .WithMany(ab => ab.ActiveAbonements)
                 .HasForeignKey(a => a.Id_abonement);
 
+            modelBuilder.Entity<ActiveAbonement>()
+                .HasOne(a => a.Purchase)
+                .WithMany()
+                .HasForeignKey(a => a.Id_purchase)
+                .IsRequired(false);
+
             modelBuilder.Entity<GroupClass>()
                 .HasOne(gc => gc.Type)
                 .WithMany(t => t.GroupClasses)
                 .HasForeignKey(gc => gc.Id_type);
 
             modelBuilder.Entity<GroupClass>()
-                .HasOne(gc => gc.Trainer)
-                .WithMany(t => t.GroupClasses)
-                .HasForeignKey(gc => gc.Id_trainer);
+                .HasOne(gc => gc.TrainerUser)
+                .WithMany(u => u.GroupClasses)
+                .HasForeignKey(gc => gc.Id_user)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<GroupClass>()
                 .HasOne(gc => gc.Hall)
@@ -78,28 +110,50 @@ namespace APIGroove.DataBaseContext
             modelBuilder.Entity<PersClass>()
                 .HasOne(pc => pc.User)
                 .WithMany(u => u.PersClasses)
-                .HasForeignKey(pc => pc.Id_user);
+                .HasForeignKey(pc => pc.Id_user)
+                .IsRequired(false);
+
+            modelBuilder.Entity<TrainerTypeClass>()
+                .HasOne(tt => tt.User)
+                .WithMany(u => u.TrainerTypeClasses)
+                .HasForeignKey(tt => tt.Id_user)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TrainerTypeClass>()
+                .HasOne(tt => tt.Type)
+                .WithMany()
+                .HasForeignKey(tt => tt.Id_type)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<PersClass>()
-                .HasOne(pc => pc.Trainer)
-                .WithMany(t => t.PersClasses)
-                .HasForeignKey(pc => pc.Id_trainer);
+                .HasOne(pc => pc.TrainerUser)
+                .WithMany(u => u.TrainerPersClasses)
+                .HasForeignKey(pc => pc.Id_user_trainer)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<PersClass>()
                 .HasOne(pc => pc.Type)
                 .WithMany(t => t.PersClasses)
-                .HasForeignKey(pc => pc.Id_type);
+                .HasForeignKey(pc => pc.Id_type)
+                .IsRequired(false);
 
             modelBuilder.Entity<PersClass>()
                 .HasOne(pc => pc.Hall)
                 .WithMany(h => h.PersClasses)
                 .HasForeignKey(pc => pc.Id_hall);
 
+            modelBuilder.Entity<RegistryList>(entity =>
+            {
+                entity.Property(r => r.Status)
+                    .HasMaxLength(32)
+                    .HasDefaultValue(RegistryListStatus.Active);
+            });
+
             modelBuilder.Entity<RegistryList>()
                 .HasOne(rl => rl.User)
                 .WithMany(u => u.RegistryLists)
                 .HasForeignKey(rl => rl.Id_user)
-                .OnDelete(DeleteBehavior.Restrict); // или .NoAction()
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<RegistryList>()
                 .HasOne(rl => rl.ActiveAbonement)
@@ -122,6 +176,34 @@ namespace APIGroove.DataBaseContext
                 .HasOne(ah => ah.Hall)
                 .WithMany(h => h.ArendaHalls)
                 .HasForeignKey(ah => ah.Id_hall);
+
+            modelBuilder.Entity<ArendaHall>(entity =>
+            {
+                entity.Property(a => a.Status)
+                    .HasMaxLength(32)
+                    .HasDefaultValue(HallRentalStatus.Active);
+                entity.Property(a => a.Duration_hours)
+                    .HasDefaultValue(1);
+            });
+
+            modelBuilder.Entity<Hall>(entity =>
+            {
+                entity.Property(h => h.PhotoUrl).HasMaxLength(512);
+                entity.Property(h => h.Parameters).HasMaxLength(100);
+            });
+
+            modelBuilder.Entity<NewsBanner>(entity =>
+            {
+                entity.Property(n => n.ImageUrl).HasMaxLength(512).IsRequired();
+            });
+
+            modelBuilder.Entity<OrganizationData>(entity =>
+            {
+                entity.Property(o => o.LogoUrl).HasMaxLength(512);
+                entity.Property(o => o.Address).HasMaxLength(500);
+                entity.Property(o => o.Phone).HasMaxLength(50);
+                entity.Property(o => o.VkUrl).HasMaxLength(500);
+            });
         }
     }
 }

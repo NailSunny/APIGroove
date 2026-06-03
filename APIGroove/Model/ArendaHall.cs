@@ -14,6 +14,10 @@ namespace APIGroove.Model
         public int Price_hour { get; set; }
         public int Sum { get; set; }
         public bool Is_busy { get; set; }
+        /// <summary>Количество последовательных слотов (часов аренды).</summary>
+        public int Duration_hours { get; set; } = 1;
+        /// <summary>Active, Cancelled.</summary>
+        public string Status { get; set; } = HallRentalStatus.Active;
 
         public User? User { get; set; }
         public Hall? Hall { get; set; }

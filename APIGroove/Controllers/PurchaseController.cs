@@ -1,4 +1,6 @@
-﻿using APIGroove.Interfaces;
+﻿using APIGroove;
+using APIGroove.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APIGroove.Controllers
@@ -19,6 +21,15 @@ namespace APIGroove.Controllers
         {
             var purchases = await _purchaseService.GetUserPurchasesAsync(userId);
             return Ok(purchases);
+        }
+
+        [Authorize(Roles = "Client")]
+        [HttpPost("{purchaseId}/cancel")]
+        public async Task<IActionResult> CancelPurchase(int purchaseId)
+        {
+            var userId = User.GetUserId();
+            var (success, message) = await _purchaseService.CancelPurchaseByUserAsync(purchaseId, userId);
+            return success ? Ok(new { message }) : BadRequest(new { message });
         }
     }
 }

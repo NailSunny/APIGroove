@@ -10,6 +10,8 @@ namespace APIGroove.Model
         public int Summa { get; set; }
         public DateTime Date_purchase { get; set; }
         public int? Discount { get; set; }
+        public string Status { get; set; } = MembershipStatus.Active;
+        public DateTime? FreezeStartDate { get; set; }
 
         public User? User { get; set; }
         public ICollection<Sostav> Sostav { get; set; }

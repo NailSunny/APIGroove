@@ -1,0 +1,142 @@
+# Groove — Backend (APIGroove)
+
+## Домен
+Система управления танцевальной студией. Роли: **Client**, **Trainer**, **Admin** (`User.Role`, JWT claim `ClaimTypes.Role`). Отдельной таблицы `Trainers` **нет** — тренер = `Users` с `Role = Trainer`, `Information` на `User`. В API/DTO поле `id_trainer` = `Id_user` тренера; `UserDto.TrainerId` для тренера = `Id_user`.
+
+Клиенты и тренеры — Flutter mobile; администраторы — Flutter desktop. Связанный репозиторий клиента: `c:\Users\gaifu\Project\groove_app` (пакет `groove_app`).
+
+Не спрашивай каждый раз, что за проект — считай этот контекст данностью.
+
+## Стек
+- C#, ASP.NET Core Web API, **net8.0**
+- Entity Framework Core **9.0** + MS SQL Server
+- JWT Bearer, Swagger (только Development), StackExchange.Redis
+- Сброс пароля: SMS (Textbelt) и email, коды в Redis
+
+## Структура решения
+```
+APIGroove/
+├── APIGroove.sln
+└── APIGroove/
+    ├── Program.cs
+    ├── Controllers/          (+ SMS_controller/)
+    ├── Service/              (+ SMS_service/)
+    ├── Interfaces/           (+ SMS/)
+    ├── Model/
+    ├── Requests/             (+ SMS_Dto/)
+    ├── DataBaseContext/      ApplicationDbContext
+    ├── Migrations/
+    ├── UserExtensions.cs     GetUserId(), GetRole()
+    └── wwwroot/uploads/
+```
+
+Один API-проект в solution. Тестовый проект GrooveTesting отсутствует.
+
+## Архитектурный паттерн
+**Controller → Service (I{Name}Service) → ApplicationDbContext** — без слоя Repository.
+
+- DI: сервисы `AddScoped`, Redis `AddSingleton`, `ISmsService` через `AddHttpClient`
+- Контроллеры: `[ApiController]`, маршрут `api/[controller]`; исключения: `api/auth`, `api/users`
+- Не вводи Repository, MediatR, CQRS без явного запроса пользователя
+
+## Нейминг
+- Namespace: `APIGroove`, подпространства по папкам (`APIGroove.Controllers`, `APIGroove.Service`, …)
+- Интерфейсы: `IAuthService`, реализации: `AuthService`
+- Сущности и JSON-поля в стиле БД: `Id_user`, `Name_abonement`, `Id_group_class` — **не переименовывать** без синхронизации с Flutter DTO в `api_DTOs/`
+- Новые сущности могут быть ближе к C# (`CartItem.Id`, `UserId`)
+- Известное несоответствие: файл `UserController.cs` → класс `UsersController`
+
+## Аутентификация
+- `POST api/auth/login` возвращает **сырой JWT в теле ответа** (`Ok(token)`), не JSON-обёртку — клиент сохраняет `response.body`
+- Claims: `NameIdentifier` (id), `Email`, `Role`
+- `[Authorize]`: `UsersController`, `BalanceController`
+- `[Authorize(Roles = "Admin")]`: `GET api/users/{id}`
+- Пароли сейчас сравниваются в открытом виде — не «улучшать» хешированием без запроса
+
+## Entity Framework
+- DbContext: `ApplicationDbContext` в `DataBaseContext/`
+- Миграции: `APIGroove/Migrations/`, только через `dotnet ef`
+- Connection string: `TestDbString` в `appsettings.Development.json`
+
+## Dev-окружение
+- URL: `http://localhost:5255` (профиль `http` в launchSettings)
+- CORS: политика `AllowAll`
+- HTTPS redirection отключён
+- Статика: `UseStaticFiles` → `wwwroot/uploads` (фото пользователей)
+- Секреты (JWT, Redis, email) — в `appsettings.Development.json`; **не коммитить** новые секреты, предлагать User Secrets / env vars
+
+## API-контроллеры
+Auth, Users, Trainer, Class, Abonement, Purchase, Cart, ConfirmPurchase, Schedule, Registry, RegistryGroup, PersonalTraining, Arenda, ArendaList, UserAbonement, VisitLog, Balance, PasswordReset, PasswordResetEmail.
+
+**Admin (роль Admin):** Clients, Halls, Types, Purchases (расширенный CRUD), Abonement (admin), AdminSchedule, ScheduleDraft (публикация недели), Reports (`ReportsController`), NewsBanners, OrganizationData, Memberships (заморозка абонементов).
+
+**Тренер:** `GET /api/schedule/trainer/{id}/group|personal`; `GET|PUT /api/Trainer/me`; черновики слотов — `ScheduleDraftController` (неделя, create/delete draft group/personal, конфликты).
+
+**Admin Trainer (`api/Trainer`, роль Admin):** `POST/PUT` — тело **camelCase** (`familiaTrainer`, `nameTrainer`, `patronymic`, `dateOfBirth`, `typeClassIds`, `email`, `password`, `phone`). Создание — `User` с `Role=Trainer`. `DELETE` — каскад занятий, `TrainerTypeClasses`, пользователь-тренер.
+
+**Admin расписание недели:** `GET/POST api/admin/schedule/week|validate|publish`; CRUD черновиков `group/draft`, `personal/draft`.
+
+**Клиентские слоты:** `GET api/Class/trainer-available` → `AvailableHourDto` (`hour`, `persClassId`, `direction`, `hall`) — только опубликованные свободные `PersClass`.
+
+**Аренда залов (`HallRentalService`, `IHallRentalService`):**
+- Слоты: `ScheduleSlotConstants.SlotStartTimes` (8:30 … 20:10), 60 мин, зал `Halls.Is_Rentable`
+- Клиент `[Authorize(Roles = Client)]`: `GET /api/hall-rentals/available-slots`, `POST /api/hall-rentals` (баланс, 600 ₽/час, `Duration_hours` последовательных слотов)
+- Админ: `GET /api/admin/hall-rentals?date=`, `DELETE /api/admin/hall-rentals/{id}` → `ArendaHalls.Status` = `Cancelled`, опциональный refund
+- Модель `ArendaHall`: `Duration_hours`, `Status` (`Active`/`Cancelled`); миграция `20260522125225_AddArendaHallRentalFields`
+- Старый `ArendaController` (`/api/arenda`) — legacy; клиент переведён на `hall-rentals`
+- **Блокировка слотов аренды:** слот недоступен, если на персональном занятии в это время есть **клиент** (`PersClass.Id_user != null`); пустой опубликованный персональный слот аренду не блокирует (`HallRentalService`)
+
+**JSON (Program.cs):** `PropertyNamingPolicy = CamelCase`, `PropertyNameCaseInsensitive = true`. Admin DTO тренера: `CreateTrainerDto` / `UpdateTrainerDto` с `FamiliaTrainer`, `NameTrainer` (не `familia_trainer` в C#-свойствах).
+
+## Согласование с Flutter
+При изменении DTO/полей JSON обновляй соответствующие файлы в `groove_app/lib/api_DTOs/` и `api_service/`. Поля клиента: `id_user`, `familia_user` и т.п. — зеркало backend.
+
+## Проделанная работа (актуально)
+
+### Admin API
+Клиенты, абонементы, тренеры, залы, покупки (статус), направления (`TypesController`); посещаемость, capacity; `AdminScheduleWeekService` — неделя в таблице, validate, publish.
+
+### Расписание: Draft / Published
+- `ScheduleStatus`: `Draft` | `Published` на `GroupClass` и `PersClass`
+- `PersClass.Id_user` nullable (свободный персональный слот)
+- `TrainerTypeClass` — направления тренера; назначение в админке (`typeClassIds` в POST/PUT Trainer)
+- Слоты: `ScheduleSlotConstants` — 8:30…20:10, 60 мин; после группового +10 мин перерыв
+- **LINQ:** в запросах к БД не вызывать `ScheduleSlotConstants.SlotEnd` — использовать `AddMinutes(Duration)` (иначе падение при добавлении слота тренером)
+- Клиент видит и записывается только на **Published** персональные слоты
+
+### Миграции (применить все)
+В т.ч. `MergeTrainersIntoUsers`, `AddArendaHallRentalFields` — после pull: `dotnet ef database update` из `APIGroove/APIGroove`. При рассинхроне `__EFMigrationsHistory` — `migrations_scripts/apply_AddArendaHallRentalFields.sql`.
+
+### Admin «Текущие записи»
+`GetPersonalClassesByDateAsync` — только занятия с записанным клиентом (`Id_user != null`).
+
+### Записи на групповые и отмена
+- Таблица **`RegistryLists`**: запись клиента на групповое (`RegistryGroupService`, `POST api/RegistryGroup/group-class`)
+- Статус отмены: `RegistryList.Status`, `Date_cancelled`; enum `RegistryListStatus` — миграция `AddRegistryListCancellationStatus` (20260526143751)
+
+### Отчёты (Admin)
+- `ReportsController` + `IReportsService` / `ReportsService` — финансы, KPI тренеров, посещаемость, риск оттока; DTO в `Requests/ReportDtos.cs`
+- Клиент: `features/admin/reports/`, период — `report_period_filter.dart`
+
+### Прочее (модель / API)
+- Пробные абонементы: `TrialAbonementService`, константы в `TrialAbonementConstants`
+- `Purchase.Status` — статусы покупок (отмена, возврат на баланс)
+- Организация / баннеры / фото залов: `OrganizationData`, `NewsBanner`, `ImageStorageHelper` → `wwwroot/images/`
+- Тестовые данные (не трогать Halls/NewsBanners/OrganizationData при сиде): `migrations_scripts/seed_data_20260406_20260524.sql`
+
+### Валидация тренера (Admin)
+- Email проверяется в `TrainerService` (`IsValidEmail`), не через `[EmailAddress]` на DTO (иначе ProblemDetails JSON).
+- Дубликат email → `BadRequest` с текстом на русском.
+
+### Сознательно не делалось
+Массовый рефакторинг, хеш паролей, User Secrets.
+
+## Согласование темы Flutter ↔ API
+При добавлении UI в админке/клиенте не завязывай отображение на тёмные константы — клиент использует `GrooveColors` и `GroovePageStyles`. Статические URL картинок — через `ImageStorageHelper` / полный URL с base API.
+
+## Ожидания от AI
+- Отвечай с учётом ролей Client/Trainer/Admin и экосистемы ASP.NET + Flutter
+- Минимальные точечные изменения; без drive-by рефакторинга
+- Не меняй контракт API (маршруты, имена полей, формат токена) без явного запроса
+- Предпочитай существующие пакеты из `.csproj`, не добавляй альтернативы без необходимости
+- После изменения модели — миграция EF + при необходимости скрипт в `migrations_scripts/`; синхронизируй `ApplicationDbContextModelSnapshot` и Flutter DTO

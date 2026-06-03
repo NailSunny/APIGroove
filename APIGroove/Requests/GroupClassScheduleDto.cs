@@ -8,5 +8,8 @@
         public int Duration { get; set; }
         public string TrainerName { get; set; }
         public string TrainerSurname { get; set; }
+        public string Direction { get; set; } = "";
+        public int RegisteredCount { get; set; }
+        public int MaxCapacity { get; set; }
     }
 }

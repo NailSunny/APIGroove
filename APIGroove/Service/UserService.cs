@@ -1,4 +1,4 @@
-﻿using APIGroove.DataBaseContext;
+using APIGroove.DataBaseContext;
 using APIGroove.Interfaces;
 using APIGroove.Requests;
 
@@ -23,10 +23,13 @@ namespace APIGroove.Service
                 Id_user = user.Id_user,
                 Name_user = user.Name_user,
                 Familia_user = user.Familia_user,
+                Patronymic = user.Patronymic,
                 Email = user.Email,
                 Phone = user.Phone,
                 Photo = user.Photo,
-                Balance = user.Balance
+                Balance = user.Balance,
+                Role = user.Role,
+                TrainerId = user.Role == "Trainer" ? user.Id_user : null
             };
         }
 
@@ -40,6 +43,9 @@ namespace APIGroove.Service
 
             if (!string.IsNullOrWhiteSpace(dto.Familia_user) && dto.Familia_user != "string")
                 user.Familia_user = dto.Familia_user;
+
+            if (dto.Patronymic != null)
+                user.Patronymic = dto.Patronymic.Trim();
 
             if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email != "string")
                 user.Email = dto.Email;
@@ -60,7 +66,6 @@ namespace APIGroove.Service
             if (user == null) return false;
 
             user.Photo = photoUrl;
-
             await _context.SaveChangesAsync();
             return true;
         }

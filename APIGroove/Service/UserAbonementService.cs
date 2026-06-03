@@ -3,7 +3,6 @@ using APIGroove.Interfaces;
 using APIGroove.Model;
 using APIGroove.Requests;
 using Microsoft.EntityFrameworkCore;
-using System;
 
 namespace APIGroove.Service
 {
@@ -21,49 +20,48 @@ namespace APIGroove.Service
             var activeAbonements = await _context.ActiveAbonements
                 .Include(a => a.Abonement)
                 .Where(a => a.Id_user == userId)
+                .OrderByDescending(a => a.Date_activation)
                 .ToListAsync();
 
-            // Берем Id абонементов у пользователя
-            var abonementIds = activeAbonements.Select(a => a.Id_abonement).Distinct().ToList();
+            var now = DateTime.Now;
 
-            // Загружаем составы всех покупок, в которых эти абонементы участвовали
-            var sostavs = await _context.Sostavs
-                .Where(s => abonementIds.Contains(s.Id_abonement))
-                .ToListAsync();
-
-            // Загружаем все покупки пользователя
-            var userPurchases = await _context.Purchases
-                .Where(p => p.Id_user == userId)
-                .Select(p => p.Id_purchase)
-                .ToListAsync();
-
-            var result = activeAbonements.Select(active =>
+            return activeAbonements.Select(active =>
             {
-                // Найти состав, который содержит нужный абонемент и принадлежит пользователю
-                var matchingSostav = sostavs
-                    .FirstOrDefault(s => s.Id_abonement == active.Id_abonement && userPurchases.Contains(s.Id_purchase));
+                var isTrial = active.Abonement?.IsTrial == true;
+                var status = GetDisplayStatus(active, now);
+                var canFreeze = active.Status == MembershipStatus.Active
+                    && active.Ostatok > 0
+                    && active.Date_end.Date > now.Date
+                    && !active.FreezeStartDate.HasValue
+                    && !isTrial;
+                var canUnfreeze = active.Status == MembershipStatus.Frozen;
 
                 return new UserAbonementDto
                 {
-                    IdPurchase = matchingSostav?.Id_purchase ?? 0,
-                    AbonementName = active.Abonement.Name_abonement,
-                    TotalClasses = active.Abonement.Kol_classes,
+                    IdActive = active.Id_active,
+                    IdPurchase = active.Id_purchase ?? 0,
+                    AbonementName = active.Abonement?.Name_abonement ?? "",
+                    TotalClasses = active.Abonement?.Kol_classes ?? 0,
                     Ostatok = active.Ostatok,
                     DateActivation = active.Date_activation,
-                    DateEnd = active.Date_activation.AddMonths(1),
-                    Status = GetStatus(active.Date_activation, active.Date_end, active.Ostatok)
+                    DateEnd = active.Date_end,
+                    Status = status,
+                    IsTrial = isTrial,
+                    CanFreeze = canFreeze,
+                    CanUnfreeze = canUnfreeze
                 };
             }).ToList();
-
-            return result;
         }
 
-        private string GetStatus(DateTime dateStart, DateTime dateEnd, int ostatok)
+        private static string GetDisplayStatus(ActiveAbonement active, DateTime now)
         {
-            if (ostatok <= 0) return "Закрыт";
-            if (DateTime.Now > dateEnd) return "Просрочен";
+            if (active.Status == MembershipStatus.Frozen)
+                return "Заморожен";
+            if (active.Ostatok <= 0)
+                return "Закрыт";
+            if (active.Date_end.Date < now.Date)
+                return "Истёк";
             return "Активен";
         }
     }
-
 }

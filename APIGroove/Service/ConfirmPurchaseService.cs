@@ -28,7 +28,7 @@ namespace APIGroove.Service
 
             if (!cartItems.Any()) return false;
 
-            var total = cartItems.Sum(x => x.Abonement.Price);
+            var total = cartItems.Sum(x => x.Abonement.Price * x.Quantity);
             var discount = dto.Discount ?? 0;
             var finalPrice = total - discount;
 
@@ -38,50 +38,49 @@ namespace APIGroove.Service
 
             try
             {
-                // 1. Списываем баланс
                 user.Balance -= finalPrice;
 
-                // 2. Добавляем покупку
                 var purchase = new Purchase
                 {
                     Id_user = dto.UserId,
                     Date_purchase = DateTime.Now,
                     Discount = discount,
-                    Summa = finalPrice
+                    Summa = finalPrice,
+                    Status = "Active"
                 };
                 _context.Users.Update(user);
                 _context.Purchases.Add(purchase);
                 await _context.SaveChangesAsync();
 
-                // 3. Добавляем состав покупки и активируем абонементы
                 foreach (var item in cartItems)
                 {
-                    // Состав
                     var sostav = new Sostav
                     {
                         Id_purchase = purchase.Id_purchase,
                         Id_abonement = item.AbonementId,
-                        Kol = 1 // или больше, если поддерживается
+                        Kol = item.Quantity
                     };
                     _context.Sostavs.Add(sostav);
 
-                    // Активный абонемент
                     var abonement = item.Abonement;
-                    var active = new ActiveAbonement
+                    for (var i = 0; i < item.Quantity; i++)
                     {
-                        Id_user = dto.UserId,
-                        Id_abonement = abonement.Id_abonement,
-                        Ostatok = abonement.Kol_classes,
-                        Date_activation = DateTime.Now,
-                        Date_end = DateTime.Now.AddMonths(1)
-                    };
-                    _context.ActiveAbonements.Add(active);
+                        var active = new ActiveAbonement
+                        {
+                            Id_user = dto.UserId,
+                            Id_abonement = abonement.Id_abonement,
+                            Id_purchase = purchase.Id_purchase,
+                            Ostatok = abonement.Kol_classes,
+                            Date_activation = DateTime.Now,
+                            Date_end = DateTime.Now.AddMonths(1),
+                            Status = MembershipStatus.Active
+                        };
+                        _context.ActiveAbonements.Add(active);
+                    }
                 }
 
-                // 4. Очищаем корзину
                 _context.CartItems.RemoveRange(cartItems);
 
-                // 5. Сохраняем изменения
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 

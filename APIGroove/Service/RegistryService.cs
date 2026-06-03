@@ -1,5 +1,6 @@
 ﻿using APIGroove.DataBaseContext;
 using APIGroove.Interfaces;
+using APIGroove.Model;
 using APIGroove.Requests;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,7 @@ namespace APIGroove.Service
         public async Task<List<RegistryRecordDto>> GetUserRegistryAsync(int userId)
         {
             var registryList = await _context.RegistryLists
-                .Where(r => r.Id_user == userId)
+                .Where(r => r.Id_user == userId && r.Status == RegistryListStatus.Active)
                 .ToListAsync();
 
             var activeIds = registryList.Select(r => r.Id_active).ToList();
@@ -28,7 +29,7 @@ namespace APIGroove.Service
 
             var groupClasses = await _context.GroupClasses.ToListAsync();
             var persClasses = await _context.PersClasses.Where(p => p.Id_user == userId).ToListAsync();
-            var halls = await _context.Halls.ToListAsync(); // Загружаем все залы
+            var halls = await _context.Halls.ToListAsync();
 
             var result = new List<RegistryRecordDto>();
 
@@ -47,8 +48,8 @@ namespace APIGroove.Service
                         StartDateTime = groupClass.DateTime_start,
                         Duration = groupClass.Duration,
                         EndDateTime = groupClass.DateTime_start.AddMinutes(groupClass.Duration),
-                        HallNumber = hall?.Number_hall?.Trim() ?? "Неизвестно", // Получаем номер зала
-                        AbonementName = abonement?.Abonement.Name_abonement ?? "Неизвестно",
+                        HallNumber = hall?.Number_hall?.Trim() ?? "Неизвестно",
+                        AbonementName = abonement?.Abonement?.Name_abonement ?? "Неизвестно",
                         Status = groupClass.DateTime_start > DateTime.Now ? "Предстоящее" : "Прошедшее"
                     });
                     continue;
@@ -65,8 +66,8 @@ namespace APIGroove.Service
                         StartDateTime = persClass.Date_pers_class,
                         Duration = 60,
                         EndDateTime = persClass.Date_pers_class.AddMinutes(60),
-                        HallNumber = hall?.Number_hall?.Trim() ?? "Неизвестно", // Получаем номер зала
-                        AbonementName = abonement?.Abonement.Name_abonement ?? "Неизвестно",
+                        HallNumber = hall?.Number_hall?.Trim() ?? "Неизвестно",
+                        AbonementName = abonement?.Abonement?.Name_abonement ?? "Неизвестно",
                         Status = persClass.Date_pers_class > DateTime.Now ? "Предстоящее" : "Прошедшее"
                     });
                 }
@@ -75,48 +76,53 @@ namespace APIGroove.Service
             return result;
         }
 
-
         public async Task<List<RegistryRecordDto>> GetUserRegistryForPeriodAsync(int userId, DateTime from, DateTime to)
         {
             var all = await GetUserRegistryAsync(userId);
             return all.Where(r => r.StartDateTime >= from && r.StartDateTime < to).ToList();
         }
 
-
-
         public async Task<bool> CancelRegistryAsync(int registryId, int userId)
         {
             var registry = await _context.RegistryLists
-                .FirstOrDefaultAsync(r => r.Id_registry == registryId && r.Id_user == userId);
+                .FirstOrDefaultAsync(r =>
+                    r.Id_registry == registryId &&
+                    r.Id_user == userId &&
+                    r.Status == RegistryListStatus.Active);
 
             if (registry == null) return false;
 
-            DateTime classTime;
+            var groupClass = await _context.GroupClasses
+                .FirstOrDefaultAsync(g => g.Id_group_class == registry.Id_class);
 
-            var groupClass = await _context.GroupClasses.FirstOrDefaultAsync(g => g.Id_group_class == registry.Id_class);
-            if (groupClass != null)
-                classTime = groupClass.DateTime_start;
-            else
+            if (groupClass == null)
             {
-                var persClass = await _context.PersClasses.FirstOrDefaultAsync(p => p.Id_pers_class == registry.Id_class);
+                var persClass = await _context.PersClasses
+                    .FirstOrDefaultAsync(p => p.Id_pers_class == registry.Id_class);
                 if (persClass == null) return false;
-                classTime = persClass.Date_pers_class;
+
+                if (persClass.Date_pers_class <= DateTime.Now.AddHours(24))
+                    return false;
+            }
+            else if (groupClass.DateTime_start <= DateTime.Now)
+            {
+                return false;
             }
 
-            if (classTime <= DateTime.Now.AddHours(24))
-                return false;
-
-            var abonement = await _context.ActiveAbonements.FirstOrDefaultAsync(a => a.Id_active == registry.Id_active);
+            var abonement = await _context.ActiveAbonements
+                .FirstOrDefaultAsync(a => a.Id_active == registry.Id_active);
             if (abonement != null)
             {
                 abonement.Ostatok += 1;
+                if (abonement.Date_end < DateTime.Now.Date)
+                    abonement.Date_end = DateTime.Now.Date.AddMonths(1);
             }
 
-            _context.RegistryLists.Remove(registry);
+            registry.Status = RegistryListStatus.Cancelled;
+            registry.Date_cancelled = DateTime.Now;
             await _context.SaveChangesAsync();
 
             return true;
         }
     }
-
 }

@@ -48,7 +48,15 @@ namespace APIGroove.Service
             var item = await _context.CartItems.FirstOrDefaultAsync(c => c.UserId == dto.UserId && c.AbonementId == dto.AbonementId);
             if (item == null) return false;
 
-            _context.CartItems.Remove(item);
+            if (item.Quantity > 1)
+            {
+                item.Quantity -= 1;
+            }
+            else
+            {
+                _context.CartItems.Remove(item);
+            }
+
             await _context.SaveChangesAsync();
             return true;
         }
@@ -65,8 +73,11 @@ namespace APIGroove.Service
 
             var cartItems = items.Select(i => new CartItemDto
             {
+                AbonementId = i.AbonementId,
                 AbonementName = i.Abonement.Name_abonement,
-                Price = i.Abonement.Price
+                Price = i.Abonement.Price,
+                Quantity = i.Quantity,
+                LineTotal = i.Abonement.Price * i.Quantity
             }).ToList();
 
             return new CartDto
@@ -76,7 +87,7 @@ namespace APIGroove.Service
                 Email = user.Email,
                 Phone = user.Phone,
                 Items = cartItems,
-                Total = cartItems.Sum(i => i.Price)
+                Total = cartItems.Sum(i => i.LineTotal)
             };
         }
     }

@@ -9,5 +9,7 @@
         public int DurationHours { get; set; }
         public string HallNumber { get; set; }
         public int Sum { get; set; }
+        public string Status { get; set; } = "";
+        public bool CanCancel { get; set; }
     }
 }

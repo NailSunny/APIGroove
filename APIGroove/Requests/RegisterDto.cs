@@ -10,6 +10,11 @@ namespace APIGroove.Requests
         [Required]
         public string Familia_user { get; set; }
 
+        public string? Patronymic { get; set; }
+
+        [Required(ErrorMessage = "Укажите дату рождения")]
+        public DateTime DateOfBirth { get; set; }
+
         [Required]
         [EmailAddress(ErrorMessage = "Неверный формат email")]
         [RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", ErrorMessage = "Email должен быть в формате ***@***.com")]

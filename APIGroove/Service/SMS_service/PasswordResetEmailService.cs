@@ -1,4 +1,5 @@
 ﻿using APIGroove.DataBaseContext;
+using APIGroove.Helpers;
 using APIGroove.Interfaces.SMS;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
@@ -10,12 +11,18 @@ namespace APIGroove.Service.SMS_service
         private readonly IEmailService _emailService;
         private readonly IDatabase _redis;
         private readonly ApplicationDbContext _context;
+        private readonly IPasswordHasher _passwordHasher;
 
-        public PasswordResetEmailService(IEmailService emailService, IConnectionMultiplexer redis, ApplicationDbContext context)
+        public PasswordResetEmailService(
+            IEmailService emailService,
+            IConnectionMultiplexer redis,
+            ApplicationDbContext context,
+            IPasswordHasher passwordHasher)
         {
             _emailService = emailService;
             _redis = redis.GetDatabase();
             _context = context;
+            _passwordHasher = passwordHasher;
         }
 
         public async Task<bool> RequestPasswordResetAsync(string email)
@@ -41,7 +48,7 @@ namespace APIGroove.Service.SMS_service
             if (user == null)
                 return false;
 
-            user.Password = newPassword; // ❗ Используй хеширование в реальных проектах
+            user.Password = _passwordHasher.Hash(newPassword);
             await _context.SaveChangesAsync();
             await _redis.KeyDeleteAsync($"pwd_reset:{email}");
 

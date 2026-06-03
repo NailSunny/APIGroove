@@ -34,7 +34,7 @@ namespace APIGroove.Controllers
         public async Task<IActionResult> CancelRegistry(int registryId, [FromQuery] int userId)
         {
             var success = await _service.CancelRegistryAsync(registryId, userId);
-            if (!success) return BadRequest("Нельзя отменить занятие (меньше 24 часов или не существует).");
+            if (!success) return BadRequest("Не удалось отменить запись.");
             return Ok("Запись успешно отменена.");
         }
     }

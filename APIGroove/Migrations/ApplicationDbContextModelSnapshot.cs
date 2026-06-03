@@ -33,8 +33,11 @@ namespace APIGroove.Migrations
                     b.Property<string>("Duration")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Id_type")
+                    b.Property<int?>("Id_type")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsTrial")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("Is_private")
                         .HasColumnType("bit");
@@ -72,7 +75,13 @@ namespace APIGroove.Migrations
                     b.Property<DateTime>("Date_end")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FreezeStartDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Id_abonement")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_purchase")
                         .HasColumnType("int");
 
                     b.Property<int>("Id_user")
@@ -81,9 +90,15 @@ namespace APIGroove.Migrations
                     b.Property<int>("Ostatok")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id_active");
 
                     b.HasIndex("Id_abonement");
+
+                    b.HasIndex("Id_purchase");
 
                     b.HasIndex("Id_user");
 
@@ -107,6 +122,11 @@ namespace APIGroove.Migrations
                     b.Property<DateTime>("Date_start")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Duration_hours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("Id_hall")
                         .HasColumnType("int");
 
@@ -118,6 +138,13 @@ namespace APIGroove.Migrations
 
                     b.Property<int>("Price_hour")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Active");
 
                     b.Property<int>("Sum")
                         .HasColumnType("int");
@@ -174,19 +201,26 @@ namespace APIGroove.Migrations
                     b.Property<int>("Id_hall")
                         .HasColumnType("int");
 
-                    b.Property<int>("Id_trainer")
-                        .HasColumnType("int");
-
                     b.Property<int>("Id_type")
                         .HasColumnType("int");
+
+                    b.Property<int>("Id_user")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Max_capacity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id_group_class");
 
                     b.HasIndex("Id_hall");
 
-                    b.HasIndex("Id_trainer");
-
                     b.HasIndex("Id_type");
+
+                    b.HasIndex("Id_user");
 
                     b.ToTable("GroupClasses");
                 });
@@ -205,9 +239,79 @@ namespace APIGroove.Migrations
                     b.Property<string>("Number_hall")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Parameters")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
                     b.HasKey("Id_hall");
 
                     b.ToTable("Halls");
+                });
+
+            modelBuilder.Entity("APIGroove.Model.NewsBanner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NewsBanners");
+                });
+
+            modelBuilder.Entity("APIGroove.Model.OrganizationData", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OrganizationData");
                 });
 
             modelBuilder.Entity("APIGroove.Model.PersClass", b =>
@@ -218,30 +322,41 @@ namespace APIGroove.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id_pers_class"));
 
+                    b.Property<string>("Attendance")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("Date_pers_class")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("int");
 
                     b.Property<int>("Id_hall")
                         .HasColumnType("int");
 
-                    b.Property<int>("Id_trainer")
+                    b.Property<int?>("Id_type")
                         .HasColumnType("int");
 
-                    b.Property<int>("Id_type")
+                    b.Property<int?>("Id_user")
                         .HasColumnType("int");
 
-                    b.Property<int>("Id_user")
+                    b.Property<int>("Id_user_trainer")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id_pers_class");
 
                     b.HasIndex("Id_hall");
 
-                    b.HasIndex("Id_trainer");
-
                     b.HasIndex("Id_type");
 
                     b.HasIndex("Id_user");
+
+                    b.HasIndex("Id_user_trainer");
 
                     b.ToTable("PersClasses");
                 });
@@ -260,8 +375,15 @@ namespace APIGroove.Migrations
                     b.Property<int?>("Discount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("FreezeStartDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Id_user")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Summa")
                         .HasColumnType("int");
@@ -281,6 +403,13 @@ namespace APIGroove.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id_registry"));
 
+                    b.Property<string>("Attendance")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("Date_cancelled")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("Date_registry")
                         .HasColumnType("datetime2");
 
@@ -292,6 +421,13 @@ namespace APIGroove.Migrations
 
                     b.Property<int>("Id_user")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Active");
 
                     b.HasKey("Id_registry");
 
@@ -330,29 +466,27 @@ namespace APIGroove.Migrations
                     b.ToTable("Sostavs");
                 });
 
-            modelBuilder.Entity("APIGroove.Model.Trainer", b =>
+            modelBuilder.Entity("APIGroove.Model.TrainerTypeClass", b =>
                 {
-                    b.Property<int>("Id_trainer")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id_trainer"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Familia_trainer")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Id_type")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Information")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Id_user")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Name_trainer")
-                        .HasColumnType("nvarchar(max)");
+                    b.HasKey("Id");
 
-                    b.Property<string>("Photo")
-                        .HasColumnType("nvarchar(max)");
+                    b.HasIndex("Id_type");
 
-                    b.HasKey("Id_trainer");
+                    b.HasIndex("Id_user");
 
-                    b.ToTable("Trainers");
+                    b.ToTable("TrainerTypeClasses");
                 });
 
             modelBuilder.Entity("APIGroove.Model.TypeClass", b =>
@@ -385,36 +519,53 @@ namespace APIGroove.Migrations
                     b.Property<int>("Balance")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DateOfBirth")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Email")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("Familia_user")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Information")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name_user")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Password")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Patronymic")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Phone")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("Photo")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("TrainerId")
-                        .HasColumnType("int");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.HasKey("Id_user");
 
-                    b.HasIndex("TrainerId")
+                    b.HasIndex("Email")
                         .IsUnique()
-                        .HasFilter("[TrainerId] IS NOT NULL");
+                        .HasDatabaseName("IX_Users_Email")
+                        .HasFilter("[Email] IS NOT NULL");
+
+                    b.HasIndex("Role")
+                        .HasDatabaseName("IX_Users_Role");
 
                     b.ToTable("Users");
                 });
@@ -424,8 +575,7 @@ namespace APIGroove.Migrations
                     b.HasOne("APIGroove.Model.TypeClass", "Type")
                         .WithMany("Abonements")
                         .HasForeignKey("Id_type")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Type");
                 });
@@ -438,6 +588,10 @@ namespace APIGroove.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("APIGroove.Model.Purchase", "Purchase")
+                        .WithMany()
+                        .HasForeignKey("Id_purchase");
+
                     b.HasOne("APIGroove.Model.User", "User")
                         .WithMany("ActiveAbonements")
                         .HasForeignKey("Id_user")
@@ -445,6 +599,8 @@ namespace APIGroove.Migrations
                         .IsRequired();
 
                     b.Navigation("Abonement");
+
+                    b.Navigation("Purchase");
 
                     b.Navigation("User");
                 });
@@ -495,21 +651,21 @@ namespace APIGroove.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("APIGroove.Model.Trainer", "Trainer")
-                        .WithMany("GroupClasses")
-                        .HasForeignKey("Id_trainer")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("APIGroove.Model.TypeClass", "Type")
                         .WithMany("GroupClasses")
                         .HasForeignKey("Id_type")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("APIGroove.Model.User", "TrainerUser")
+                        .WithMany("GroupClasses")
+                        .HasForeignKey("Id_user")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Hall");
 
-                    b.Navigation("Trainer");
+                    b.Navigation("TrainerUser");
 
                     b.Navigation("Type");
                 });
@@ -522,27 +678,23 @@ namespace APIGroove.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("APIGroove.Model.Trainer", "Trainer")
-                        .WithMany("PersClasses")
-                        .HasForeignKey("Id_trainer")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("APIGroove.Model.TypeClass", "Type")
                         .WithMany("PersClasses")
-                        .HasForeignKey("Id_type")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("Id_type");
 
                     b.HasOne("APIGroove.Model.User", "User")
                         .WithMany("PersClasses")
-                        .HasForeignKey("Id_user")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("Id_user");
+
+                    b.HasOne("APIGroove.Model.User", "TrainerUser")
+                        .WithMany("TrainerPersClasses")
+                        .HasForeignKey("Id_user_trainer")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Hall");
 
-                    b.Navigation("Trainer");
+                    b.Navigation("TrainerUser");
 
                     b.Navigation("Type");
 
@@ -606,13 +758,23 @@ namespace APIGroove.Migrations
                     b.Navigation("Purchase");
                 });
 
-            modelBuilder.Entity("APIGroove.Model.User", b =>
+            modelBuilder.Entity("APIGroove.Model.TrainerTypeClass", b =>
                 {
-                    b.HasOne("APIGroove.Model.Trainer", "Trainer")
-                        .WithOne("User")
-                        .HasForeignKey("APIGroove.Model.User", "TrainerId");
+                    b.HasOne("APIGroove.Model.TypeClass", "Type")
+                        .WithMany()
+                        .HasForeignKey("Id_type")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("Trainer");
+                    b.HasOne("APIGroove.Model.User", "User")
+                        .WithMany("TrainerTypeClasses")
+                        .HasForeignKey("Id_user")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Type");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("APIGroove.Model.Abonement", b =>
@@ -641,15 +803,6 @@ namespace APIGroove.Migrations
                     b.Navigation("Sostav");
                 });
 
-            modelBuilder.Entity("APIGroove.Model.Trainer", b =>
-                {
-                    b.Navigation("GroupClasses");
-
-                    b.Navigation("PersClasses");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("APIGroove.Model.TypeClass", b =>
                 {
                     b.Navigation("Abonements");
@@ -665,11 +818,17 @@ namespace APIGroove.Migrations
 
                     b.Navigation("ArendaHalls");
 
+                    b.Navigation("GroupClasses");
+
                     b.Navigation("PersClasses");
 
                     b.Navigation("Purchases");
 
                     b.Navigation("RegistryLists");
+
+                    b.Navigation("TrainerPersClasses");
+
+                    b.Navigation("TrainerTypeClasses");
                 });
 #pragma warning restore 612, 618
         }

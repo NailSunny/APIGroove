@@ -1,4 +1,5 @@
-﻿using APIGroove.DataBaseContext;
+using APIGroove.DataBaseContext;
+using APIGroove.Helpers;
 using APIGroove.Interfaces;
 using APIGroove.Model;
 using APIGroove.Requests;
@@ -13,12 +14,20 @@ namespace APIGroove.Service
     public class AuthService : IAuthService
     {
         private readonly ApplicationDbContext _context;
+        private readonly ITrialAbonementService _trialAbonementService;
+        private readonly IPasswordHasher _passwordHasher;
         private static readonly Dictionary<string, string> _resetCodes = new();
         private readonly IConfiguration _config;
-        public AuthService(ApplicationDbContext context, IConfiguration config)
+        public AuthService(
+            ApplicationDbContext context,
+            IConfiguration config,
+            ITrialAbonementService trialAbonementService,
+            IPasswordHasher passwordHasher)
         {
             _context = context;
             _config = config;
+            _trialAbonementService = trialAbonementService;
+            _passwordHasher = passwordHasher;
         }
 
         public async Task<bool> RegisterAsync(RegisterDto dto)
@@ -30,30 +39,20 @@ namespace APIGroove.Service
             {
                 Name_user = dto.Name_user,
                 Familia_user = dto.Familia_user,
+                Patronymic = dto.Patronymic,
+                DateOfBirth = dto.DateOfBirth.Date,
                 Email = dto.Email,
                 Phone = dto.Phone,
-                Password = dto.Password,
+                Password = _passwordHasher.Hash(dto.Password),
                 Balance = 0,
                 Role = dto.Role ?? "Client"
             };
 
-            // 👇 если тренер
-            if (user.Role == "Trainer")
-            {
-                var trainer = new Trainer
-                {
-                    Name_trainer = dto.Name_user,
-                    Familia_trainer = dto.Familia_user
-                };
-
-                _context.Trainers.Add(trainer);
-                await _context.SaveChangesAsync();
-
-                user.TrainerId = trainer.Id_trainer;
-            }
-
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
+
+            if (user.Role == "Client")
+                await _trialAbonementService.GrantTrialToNewClientAsync(user.Id_user);
 
             return true;
         }
@@ -61,7 +60,13 @@ namespace APIGroove.Service
         public async Task<string?> LoginAsync(LoginDto dto)
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-            if (user == null || dto.Password != user.Password) return null;
+            if (user == null || !_passwordHasher.Verify(user.Password, dto.Password)) return null;
+
+            if (_passwordHasher.ShouldRehash(user.Password, dto.Password))
+            {
+                user.Password = _passwordHasher.Hash(dto.Password);
+                await _context.SaveChangesAsync();
+            }
 
             return GenerateJwtToken(user);
         }
@@ -111,7 +116,7 @@ namespace APIGroove.Service
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Phone == phoneNumber);
             if (user == null) return false;
 
-            user.Password = newPassword;
+            user.Password = _passwordHasher.Hash(newPassword);
             await _context.SaveChangesAsync();
 
             _resetCodes.Remove(phoneNumber);

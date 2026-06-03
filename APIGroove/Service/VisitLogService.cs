@@ -1,6 +1,7 @@
 ﻿using APIGroove.DataBaseContext;
 using APIGroove.Interfaces;
 using APIGroove.Requests;
+using APIGroove.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
 
@@ -21,7 +22,7 @@ namespace APIGroove.Service
 
             // Групповые занятия
             var groupLogs = await _context.RegistryLists
-                .Where(r => r.Id_user == userId)
+                .Where(r => r.Id_user == userId && r.Status == RegistryListStatus.Active)
                 .Include(r => r.ActiveAbonement)
                     .ThenInclude(a => a.Abonement)
                 .Include(r => r.Class)
